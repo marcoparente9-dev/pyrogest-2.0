@@ -1,0 +1,2061 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f98807" />
+  <link rel="manifest" href="manifest.json">
+<script src="pwa.js" defer></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>PyroGest — Inventario &amp; Vendite Fuochi d'Artificio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // Configurazione Tailwind CSS con font Inter e palette pirotecnica calda
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            pyro: {
+              400: '#ffab20',
+              500: '#f98807',
+              600: '#dd6302'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Stili di base per contrasto, scrollbar e input data */
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(249, 136, 7, 0.7);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-amber-500 selection:text-slate-950 pb-16">
+
+  <!-- Contenitore notifiche non bloccanti -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 1. INTESTAZIONE APPLICAZIONE -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
+          <!-- Icona scintilla SVG -->
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414 1.414M7.05 7.05L5.636 5.636M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">PyroGest</h1>
+            <span id="header-today-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Oggi: --/--/----
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Magazzino pezzi/scatole, carrello cliente, incassi e chiusure giornaliere</p>
+        </div>
+      </div>
+
+      <!-- Pulsanti Esporta CSV, Backup JSON e Ripristina JSON -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" id="btn-export-csv" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Esporta CSV</span>
+        </button>
+
+        <button type="button" id="btn-export-json" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          <span>Backup (.json)</span>
+        </button>
+
+        <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Ripristina (.json)</span>
+          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- 2. RIEPILOGO FINANZIARIO E MAGAZZINO -->
+    <section aria-label="Riepilogo Finanziario Giornaliero">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Riepilogo Giornaliero &amp; Magazzino</h2>
+          <p class="text-xs text-slate-400">Controlla incasso totale, guadagno netto, pezzi venduti e valore giacenza</p>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700/80 p-1.5 rounded-xl self-start sm:self-auto">
+          <label for="dashboard-date" class="text-xs font-medium text-slate-400 pl-2">Data:</label>
+          <input type="date" id="dashboard-date" class="bg-slate-800 text-white text-sm font-semibold px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-amber-500" />
+          <button type="button" id="btn-dashboard-today" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 text-xs font-bold transition">
+            Oggi
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Incasso Totale Giorno -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Incasso Totale Giorno</p>
+          <p id="kpi-daily-revenue" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">€ 0,00</p>
+          <p id="kpi-daily-orders" class="text-xs text-slate-400 mt-3">0 vendite registrate</p>
+        </div>
+
+        <!-- Guadagno Netto Giorno -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Guadagno Netto Giorno</p>
+          <p id="kpi-daily-profit" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1.5">€ 0,00</p>
+          <p id="kpi-total-revenue-all" class="text-xs text-slate-400 mt-3">Incasso totale storico: € 0,00</p>
+        </div>
+
+        <!-- Pezzi Venduti Oggi -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pezzi Venduti Oggi</p>
+          <p id="kpi-daily-pieces" class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1.5">0 pz</p>
+          <p id="kpi-daily-boxes-note" class="text-xs text-slate-400 mt-3">Singoli e scatole in pezzi</p>
+        </div>
+
+        <!-- Valore Magazzino / Articoli a Catalogo -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Valore Magazzino</p>
+          <p id="kpi-stock-value" class="text-2xl sm:text-3xl font-extrabold text-purple-300 mt-1.5">€ 0,00</p>
+          <p id="kpi-stock-catalog-info" class="text-xs text-slate-400 mt-3">0 articoli • 0 pz residui</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGAZIONE SCHEDE -->
+    <div class="flex items-center gap-2 border-b border-slate-800 pb-1 overflow-x-auto">
+      <button type="button" id="tab-btn-pos" data-tab="pos" class="tab-btn px-4 py-2.5 rounded-t-xl text-sm font-bold border-b-2 border-amber-500 text-amber-400 bg-slate-900/60 whitespace-nowrap transition">
+        Banco Vendita &amp; Catalogo
+      </button>
+      <button type="button" id="tab-btn-history" data-tab="history" class="tab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        Storico Vendite (<span id="badge-sales-count">0</span>)
+      </button>
+      <button type="button" id="tab-btn-daily" data-tab="daily" class="tab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        Chiusure Giornaliere (<span id="badge-closures-count">0</span>)
+      </button>
+    </div>
+
+    <!-- SCHEDA 1: BANCO VENDITA (CARRELLO CLIENTE) + CATALOGO / MAGAZZINO -->
+    <div id="tab-pos" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 3. PANNELLO REGISTRA VENDITA (CARRELLO CLIENTE) -->
+        <div class="lg:col-span-4 glass-card rounded-2xl p-5 border border-amber-500/30 shadow-xl shadow-black/20">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h2 class="text-base font-extrabold text-white">Registra Vendita</h2>
+            </div>
+            <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg">Carrello Cliente</span>
+          </div>
+
+          <form id="sale-form" class="space-y-4">
+            <div>
+              <label for="sale-date" class="block text-xs font-semibold text-slate-300 mb-1.5">Data Vendita</label>
+              <input type="date" id="sale-date" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+
+            <div>
+              <label for="sale-product" class="block text-xs font-semibold text-slate-300 mb-1.5">Seleziona Prodotto</label>
+              <select id="sale-product" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"></select>
+            </div>
+
+            <div id="sale-product-info" class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Disponibilità residua:</span>
+                <span id="info-stock" class="font-bold text-white">-</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Formato scatola:</span>
+                <span id="info-pack-size" class="font-semibold text-slate-300">-</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-300 mb-1.5">Unità di Vendita</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="btn-unit-single" data-unit="single" class="p-3 rounded-xl border-2 border-amber-500 bg-amber-500/15 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed">
+                  <span class="text-xs font-bold text-amber-300 uppercase tracking-wide">Pezzo Singolo</span>
+                  <span id="label-single-price" class="text-base font-extrabold text-white mt-1">€ 0,00</span>
+                  <span id="label-single-note" class="text-[11px] text-slate-400 mt-0.5">Scala 1 pz</span>
+                </button>
+
+                <button type="button" id="btn-unit-box" data-unit="box" class="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed">
+                  <span class="text-xs font-bold text-sky-300 uppercase tracking-wide">Scatola Intera</span>
+                  <span id="label-box-price" class="text-base font-extrabold text-white mt-1">€ 0,00</span>
+                  <span id="label-box-pieces" class="text-[11px] text-slate-400 mt-0.5">Scala 1 scatola</span>
+                </button>
+              </div>
+              <p id="battery-whole-notice" class="hidden mt-1.5 text-[11px] font-semibold text-amber-300">
+                Le batterie vengono vendute solo intere: usa Scatola / Batteria Intera.
+              </p>
+            </div>
+
+            <div>
+              <label for="sale-qty" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Quantità (<span id="qty-unit-label">pezzi</span>)
+              </label>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-qty-minus" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center transition">−</button>
+                <input type="number" id="sale-qty" min="1" value="1" required class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center text-base font-extrabold text-white focus:outline-none focus:border-amber-500" />
+                <button type="button" id="btn-qty-plus" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center transition">+</button>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Pezzi scalati da questa riga:</span>
+                <span id="calc-pieces-deducted" class="font-bold text-amber-400">0 pz</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Giacenza residua dopo riga:</span>
+                <span id="calc-remaining-after" class="font-semibold text-slate-300">0 pz</span>
+              </div>
+              <div class="flex justify-between items-baseline pt-2 border-t border-slate-800">
+                <span class="text-xs font-bold text-slate-300 uppercase">Subtotale Riga</span>
+                <span id="calc-total-price" class="text-xl font-extrabold text-amber-400">€ 0,00</span>
+              </div>
+            </div>
+
+            <div id="sale-warning" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold">
+              Giacenza insufficiente per la quantità richiesta.
+            </div>
+
+            <button type="submit" id="btn-add-to-cart" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Aggiungi al Carrello Cliente</span>
+            </button>
+          </form>
+
+          <!-- Carrello Cliente Multi-Prodotto -->
+          <div id="cart-section" class="mt-5 pt-4 border-t border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                Carrello Cliente (<span id="cart-items-count">0</span>)
+              </h3>
+              <button type="button" id="btn-clear-cart" class="hidden text-[11px] font-bold text-rose-400 hover:text-rose-300 transition">
+                Svuota
+              </button>
+            </div>
+
+            <div id="cart-items-list" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-0.5"></div>
+
+            <div id="cart-checkout-box" class="hidden p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-3">
+              <div class="flex items-center justify-between text-xs text-slate-300">
+                <span>Pezzi totali ordine:</span>
+                <span id="cart-total-pieces" class="font-bold text-amber-400">0 pz</span>
+              </div>
+              <div class="flex items-baseline justify-between border-t border-emerald-500/20 pt-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Totale Ordine</span>
+                <span id="cart-total-amount" class="text-2xl font-extrabold text-emerald-400">€ 0,00</span>
+              </div>
+              <button type="button" id="btn-checkout-cart" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Conferma Tutto e Scala Magazzino</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. CATALOGO / MAGAZZINO -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Catalogo &amp; Giacenze Magazzino</h2>
+              <p class="text-xs text-slate-400">Conversione automatica in pezzi totali e residuo in scatole + pezzi sciolti</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <button type="button" id="btn-open-new-product" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Nuovo Prodotto</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra eliminazione multipla -->
+          <div id="bulk-action-bar" class="hidden mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none">
+                <input type="checkbox" id="bulk-select-all-checkbox" class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-rose-500 focus:ring-rose-500" />
+                <span>Seleziona tutti i filtrati</span>
+              </label>
+              <span id="bulk-selected-count" class="text-xs font-semibold text-rose-300 bg-rose-500/20 px-2.5 py-0.5 rounded-full">0 selezionati</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-cancel-bulk" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+                Annulla
+              </button>
+              <button type="button" id="btn-confirm-bulk-delete" disabled class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition flex items-center gap-1.5">
+                <span>Elimina selezionati</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ricerca testo e filtro categoria -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+            <div class="sm:col-span-2 relative">
+              <input type="text" id="search-inventory" placeholder="Cerca prodotto per nome..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <select id="filter-category" class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="all">Tutte le categorie</option>
+            </select>
+          </div>
+
+          <!-- Tabella Magazzino -->
+          <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/95 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <th id="th-bulk-select" class="hidden py-3 pl-3.5 pr-1 w-10 text-center">Sel.</th>
+                  <th class="py-3 px-3.5">Prodotto</th>
+                  <th class="py-3 px-3 text-center">Pz/Scat.</th>
+                  <th class="py-3 px-3 text-right">Prezzi (Pz / Scat.)</th>
+                  <th class="py-3 px-3 text-right">Venduti</th>
+                  <th class="py-3 px-3.5 text-right">Residuo</th>
+                  <th class="py-3 px-3 text-right">Incasso / Utile</th>
+                  <th class="py-3 px-3 text-center">Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-tbody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+            <span id="inventory-summary-footer">0 prodotti a catalogo</span>
+            <button type="button" id="btn-toggle-bulk-select" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition">
+              Seleziona da eliminare
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6A. STORICO VENDITE GIORNALIERE -->
+    <div id="tab-history" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Registro Vendite Giornaliere</h2>
+            <p class="text-xs text-slate-400">Dettaglio righe vendute (pezzi singoli o scatole intere) con ripristino automatico in caso di annullo</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="filter-sales-date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="all">Tutte le date</option>
+            </select>
+            <button type="button" id="btn-close-day-from-history" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+              Chiusura Giornata
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/95 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                <th class="py-3 px-3.5">Data / Ora</th>
+                <th class="py-3 px-3.5">Prodotto</th>
+                <th class="py-3 px-3">Unità</th>
+                <th class="py-3 px-3 text-right">Qtà</th>
+                <th class="py-3 px-3 text-right">Pezzi</th>
+                <th class="py-3 px-3.5 text-right">Totale</th>
+                <th class="py-3 px-3.5 text-right">Guadagno</th>
+                <th class="py-3 px-3 text-center">Annulla</th>
+              </tr>
+            </thead>
+            <tbody id="sales-history-tbody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6B. CHIUSURE GIORNALIERE -->
+    <div id="tab-daily" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Chiusure Giornaliere &amp; Riepilogo Giorni</h2>
+            <p class="text-xs text-slate-400">Salva una chiusura ufficiale per la data selezionata e consulta lo storico delle chiusure</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="date" id="closure-date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <button type="button" id="btn-save-closure" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+              Salva Chiusura Giornata
+            </button>
+          </div>
+        </div>
+
+        <!-- Storico chiusure salvate -->
+        <div class="mb-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2.5">Storico Chiusure Salvate</h3>
+          <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/95 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <th class="py-3 px-4">Data Chiusura</th>
+                  <th class="py-3 px-4">Registrata il</th>
+                  <th class="py-3 px-4 text-center">Vendite</th>
+                  <th class="py-3 px-4 text-right">Pezzi Usciti</th>
+                  <th class="py-3 px-4 text-right">Incasso</th>
+                  <th class="py-3 px-4 text-right">Guadagno Netto</th>
+                  <th class="py-3 px-4 text-center">Elimina</th>
+                </tr>
+              </thead>
+              <tbody id="closures-history-tbody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Riepilogo automatico per data -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5">Riepilogo Movimenti per Giorno</h3>
+          <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/95 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <th class="py-3 px-4">Data</th>
+                  <th class="py-3 px-4 text-center">N° Operazioni</th>
+                  <th class="py-3 px-4 text-right">Pezzi Usciti</th>
+                  <th class="py-3 px-4 text-right">Incasso Giornaliero</th>
+                  <th class="py-3 px-4 text-right">Guadagno Netto</th>
+                </tr>
+              </thead>
+              <tbody id="daily-summary-tbody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 5. MODALE NUOVO / MODIFICA PRODOTTO -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 id="product-modal-title" class="text-lg font-extrabold text-white">Nuovo Prodotto</h3>
+        <button type="button" id="btn-close-product-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="product-form" class="mt-4 space-y-4">
+        <input type="hidden" id="prod-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prod-name" class="block text-xs font-semibold text-slate-300 mb-1">Nome Prodotto *</label>
+            <input type="text" id="prod-name" required placeholder="es. Batteria 36 Colpi" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <!-- Categoria con selettore rapido e campo testo libero sincronizzati -->
+          <div>
+            <label for="prod-category" class="block text-xs font-semibold text-slate-300 mb-1">Categoria</label>
+            <select id="prod-category-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 mb-1.5">
+              <option value="">— Seleziona o digita sotto —</option>
+              <option value="Batterie">Batterie</option>
+              <option value="Razzi">Razzi</option>
+              <option value="Fontane">Fontane</option>
+              <option value="Petardi">Petardi</option>
+              <option value="Candele Romane">Candele Romane</option>
+              <option value="Bengala">Bengala</option>
+              <option value="__custom__">Personalizzata...</option>
+            </select>
+            <input type="text" id="prod-category" placeholder="Scrivi categoria libera..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Pezzi per scatola e Giacenza iniziale -->
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+          <p class="text-xs font-bold text-amber-400 uppercase tracking-wider">Confezione &amp; Giacenza Iniziale</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="prod-pack-size" class="block text-xs font-semibold text-slate-300 mb-1">Pezzi per Scatola *</label>
+              <input type="number" id="prod-pack-size" min="1" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Usa <b>1</b> se venduto solo singolo</p>
+            </div>
+
+            <div>
+              <label for="prod-initial-stock" class="block text-xs font-semibold text-slate-300 mb-1">Giacenza Iniziale (Pezzi Totali) *</label>
+              <input type="number" id="prod-initial-stock" min="0" value="0" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+              <p id="modal-stock-equivalent" class="text-[11px] text-emerald-400 font-medium mt-1">Equivale a 0 pz</p>
+            </div>
+          </div>
+
+          <!-- Calcolo rapido da scatole + pezzi sciolti -->
+          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-400">Calcolo rapido:</span>
+            <input type="number" id="helper-boxes" min="0" placeholder="Scatole" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+            <span class="text-slate-500">+</span>
+            <input type="number" id="helper-loose" min="0" placeholder="Pz sciolti" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+            <button type="button" id="btn-apply-box-helper" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold transition">
+              Applica totale
+            </button>
+          </div>
+        </div>
+
+        <!-- Prezzi vendita e costo acquisto -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prod-price-single" class="block text-xs font-semibold text-slate-300 mb-1">Prezzo Singolo Pezzo (€) *</label>
+            <input type="number" id="prod-price-single" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div>
+            <label for="prod-price-box" class="block text-xs font-semibold text-slate-300 mb-1">Prezzo Scatola Intera (€) *</label>
+            <input type="number" id="prod-price-box" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label for="prod-cost-value" class="text-xs font-semibold text-slate-300">Costo Acquisto (€)</label>
+            <select id="prod-cost-mode" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-amber-300 focus:outline-none focus:border-amber-500">
+              <option value="single">Per Singolo Pezzo</option>
+              <option value="box">Per Scatola Intera</option>
+            </select>
+          </div>
+          <input type="number" id="prod-cost-value" step="0.01" min="0" value="0" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <p id="modal-cost-preview" class="text-[11px] text-slate-400">Costo unitario calcolato: € 0,00 / pz</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+          <button type="button" id="btn-cancel-product-modal" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+            Annulla
+          </button>
+          <button type="submit" id="btn-save-product" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-amber-500/20 transition">
+            Salva Prodotto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CONFERMA PERSONALIZZATO -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-extrabold text-white">Conferma operazione</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-slate-300 mt-2">Sei sicuro di voler procedere?</p>
+      <div class="flex justify-end gap-2.5 mt-5">
+        <button type="button" id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Annulla</button>
+        <button type="button" id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // VARIABILI GLOBALI E CHIAVI LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      products: 'pyrogest_products_v2',
+      sales: 'pyrogest_sales_v2',
+      closures: 'pyrogest_closures_v2'
+    };
+
+    let products = [];
+    let sales = [];
+    let closures = [];
+    let cart = [];
+    let selectedSaleUnit = 'single';
+    let isBulkSelectMode = false;
+    let selectedProductIds = new Set();
+    let pendingConfirmCallback = null;
+
+    // =========================================================================
+    // UTILITY DATA, VALUTA, SICUREZZA HTML E NOTIFICHE
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+    }
+
+    function formatItalianDate(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || '--/--/----';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatCurrency(amount) {
+      const num = Number(amount);
+      const safe = Number.isFinite(num) ? num : 0;
+      return new Intl.NumberFormat('it-IT', {
+        style: 'currency',
+        currency: 'EUR'
+      }).format(safe);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-amber-500/50 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${palette[type] || palette.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // PERSISTENZA LOCALSTORAGE
+    // =========================================================================
+    function loadAllData() {
+      try {
+        const pRaw = localStorage.getItem(STORAGE_KEYS.products);
+        const sRaw = localStorage.getItem(STORAGE_KEYS.sales);
+        const cRaw = localStorage.getItem(STORAGE_KEYS.closures);
+
+        products = pRaw ? JSON.parse(pRaw) : [];
+        sales = sRaw ? JSON.parse(sRaw) : [];
+        closures = cRaw ? JSON.parse(cRaw) : [];
+
+        if (!Array.isArray(products)) products = [];
+        if (!Array.isArray(sales)) sales = [];
+        if (!Array.isArray(closures)) closures = [];
+      } catch (err) {
+        console.error('Errore caricamento dati localStorage:', err);
+        products = [];
+        sales = [];
+        closures = [];
+        showToast('Errore nel caricamento dei dati salvati.', 'error');
+      }
+    }
+
+    function saveAllData() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+        localStorage.setItem(STORAGE_KEYS.sales, JSON.stringify(sales));
+        localStorage.setItem(STORAGE_KEYS.closures, JSON.stringify(closures));
+      } catch (err) {
+        console.error('Errore salvataggio localStorage:', err);
+        showToast('Impossibile salvare i dati nel browser.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // CALCOLI MAGAZZINO, BATTERIE INTERE, SCATOLE/PEZZI E MARGINI
+    // =========================================================================
+    function isBatteryProduct(product) {
+      if (!product) return false;
+      return String(product.category || '').trim().toLowerCase() === 'batterie';
+    }
+
+    function getUnitCostSingle(product) {
+      const packSize = Math.max(1, Number(product.packSize) || 1);
+      const mode = product.costMode === 'box' ? 'box' : 'single';
+      const rawCost = Math.max(0, Number(product.costValue ?? product.costSingle) || 0);
+      return mode === 'box' ? rawCost / packSize : rawCost;
+    }
+
+    function getProductMetrics(product) {
+      const packSize = Math.max(1, Number(product.packSize) || 1);
+      const initialStock = Math.max(0, Number(product.initialStock) || 0);
+      const priceSingle = Math.max(0, Number(product.priceSingle) || 0);
+      const priceBox = Math.max(0, Number(product.priceBox) || 0);
+      const unitCost = getUnitCostSingle(product);
+
+      let soldPieces = 0;
+      let totalRevenue = 0;
+      let totalProfit = 0;
+
+      for (const s of sales) {
+        if (s.productId === product.id) {
+          const pcs = Number(s.piecesDeducted) || 0;
+          const rev = Number(s.totalRevenue) || 0;
+          const prof = typeof s.totalProfit === 'number'
+            ? s.totalProfit
+            : (rev - pcs * unitCost);
+          soldPieces += pcs;
+          totalRevenue += rev;
+          totalProfit += prof;
+        }
+      }
+
+      const remainingPieces = Math.max(0, initialStock - soldPieces);
+      const stockValue = remainingPieces * unitCost;
+
+      return {
+        packSize,
+        initialStock,
+        soldPieces,
+        remainingPieces,
+        priceSingle,
+        priceBox,
+        unitCost,
+        stockValue: Number(stockValue.toFixed(2)),
+        totalRevenue: Number(totalRevenue.toFixed(2)),
+        totalProfit: Number(totalProfit.toFixed(2))
+      };
+    }
+
+    function formatBoxesAndPieces(pieces, packSize, product = null) {
+      const safePieces = Math.max(0, Number(pieces) || 0);
+      const safePack = Math.max(1, Number(packSize) || 1);
+      if (isBatteryProduct(product)) {
+        const wholeCount = safePack > 1 ? Math.floor(safePieces / safePack) : safePieces;
+        return safePack > 1 ? `${wholeCount} batt. intere (${safePieces} pz)` : `${wholeCount} batt. intere`;
+      }
+      if (safePack <= 1) return `${safePieces} pz`;
+      const boxes = Math.floor(safePieces / safePack);
+      const loose = safePieces % safePack;
+      if (boxes > 0 && loose > 0) return `${boxes} scat. + ${loose} pz`;
+      if (boxes > 0) return `${boxes} scat.`;
+      return `${loose} pz`;
+    }
+
+    // =========================================================================
+    // NAVIGAZIONE SCHEDE E RIEPILOGO FINANZIARIO
+    // =========================================================================
+    function switchTab(tabId) {
+      ['pos', 'history', 'daily'].forEach(key => {
+        const panel = document.getElementById(`tab-${key}`);
+        const btn = document.getElementById(`tab-btn-${key}`);
+        if (panel) panel.classList.toggle('hidden', key !== tabId);
+        if (btn) {
+          if (key === tabId) {
+            btn.classList.add('border-amber-500', 'text-amber-400', 'bg-slate-900/60');
+            btn.classList.remove('border-transparent', 'text-slate-400');
+          } else {
+            btn.classList.remove('border-amber-500', 'text-amber-400', 'bg-slate-900/60');
+            btn.classList.add('border-transparent', 'text-slate-400');
+          }
+        }
+      });
+
+      if (tabId === 'history') renderSalesHistory();
+      if (tabId === 'daily') renderDailyClosuresAndSummary();
+    }
+
+    function renderFinancialSummary() {
+      const todayISO = getTodayISO();
+      document.getElementById('header-today-badge').textContent = `Oggi: ${formatItalianDate(todayISO)}`;
+
+      const selectedDate = document.getElementById('dashboard-date').value || todayISO;
+      const daySales = sales.filter(s => s.date === selectedDate);
+
+      let dailyRevenue = 0;
+      let dailyProfit = 0;
+      let dailyPieces = 0;
+      let dailyBoxes = 0;
+
+      for (const s of daySales) {
+        dailyRevenue += Number(s.totalRevenue) || 0;
+        dailyProfit += Number(s.totalProfit) || 0;
+        dailyPieces += Number(s.piecesDeducted) || 0;
+        if (s.unitType === 'box') dailyBoxes += Number(s.qty) || 0;
+      }
+
+      let allTimeRevenue = 0;
+      for (const s of sales) {
+        allTimeRevenue += Number(s.totalRevenue) || 0;
+      }
+
+      let totalStockValue = 0;
+      let totalRemainingPieces = 0;
+      for (const p of products) {
+        const m = getProductMetrics(p);
+        totalStockValue += m.stockValue;
+        totalRemainingPieces += m.remainingPieces;
+      }
+
+      document.getElementById('kpi-daily-revenue').textContent = formatCurrency(dailyRevenue);
+      document.getElementById('kpi-daily-orders').textContent = `${daySales.length} vendite (${formatItalianDate(selectedDate)})`;
+      document.getElementById('kpi-daily-profit').textContent = formatCurrency(dailyProfit);
+      document.getElementById('kpi-total-revenue-all').textContent = `Incasso storico: ${formatCurrency(allTimeRevenue)}`;
+      document.getElementById('kpi-daily-pieces').textContent = `${dailyPieces} pz`;
+      document.getElementById('kpi-daily-boxes-note').textContent = dailyBoxes > 0
+        ? `Incluse ${dailyBoxes} scatole/batterie vendute`
+        : 'Singoli e scatole convertiti in pz';
+      document.getElementById('kpi-stock-value').textContent = formatCurrency(totalStockValue);
+      document.getElementById('kpi-stock-catalog-info').textContent = `${products.length} articoli • ${totalRemainingPieces} pz residui`;
+
+      document.getElementById('badge-sales-count').textContent = String(sales.length);
+      document.getElementById('badge-closures-count').textContent = String(closures.length);
+    }
+
+    // =========================================================================
+    // PANNELLO VENDITA & CARRELLO CLIENTE
+    // =========================================================================
+    function populateSaleProductSelect() {
+      const select = document.getElementById('sale-product');
+      if (!select) return;
+      const previousSelection = select.value;
+
+      if (products.length === 0) {
+        select.innerHTML = `<option value="">Nessun prodotto — usa "Nuovo Prodotto"</option>`;
+        updateSaleCalculator();
+        return;
+      }
+
+      select.innerHTML = products.map(p => {
+        const m = getProductMetrics(p);
+        return `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)} (${m.remainingPieces} pz disp.)</option>`;
+      }).join('');
+
+      if (previousSelection && products.some(p => p.id === previousSelection)) {
+        select.value = previousSelection;
+      }
+      const activeProd = products.find(p => p.id === select.value);
+      setSaleUnit(isBatteryProduct(activeProd) ? 'box' : selectedSaleUnit);
+    }
+
+    function setSaleUnit(unit) {
+      const productId = document.getElementById('sale-product').value;
+      const product = products.find(p => p.id === productId);
+      const packSize = product ? Math.max(1, Number(product.packSize) || 1) : 1;
+      const onlyWholeBattery = isBatteryProduct(product);
+
+      if (onlyWholeBattery && unit === 'single') {
+        unit = 'box';
+      }
+      if (unit === 'box' && packSize <= 1 && !onlyWholeBattery) {
+        return;
+      }
+
+      selectedSaleUnit = unit;
+      const btnSingle = document.getElementById('btn-unit-single');
+      const btnBox = document.getElementById('btn-unit-box');
+      const qtyUnitLabel = document.getElementById('qty-unit-label');
+
+      if (unit === 'single') {
+        btnSingle.className = 'p-3 rounded-xl border-2 border-amber-500 bg-amber-500/15 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed';
+        btnBox.className = 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed';
+        qtyUnitLabel.textContent = 'pezzi';
+      } else {
+        btnBox.className = 'p-3 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed';
+        btnSingle.className = 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed';
+        qtyUnitLabel.textContent = onlyWholeBattery ? 'batterie intere' : 'scatole';
+      }
+
+      updateSaleCalculator();
+    }
+
+    function changeSaleQty(delta) {
+      const qtyInput = document.getElementById('sale-qty');
+      if (!qtyInput) return;
+      const current = parseInt(qtyInput.value, 10) || 1;
+      qtyInput.value = String(Math.max(1, current + delta));
+      updateSaleCalculator();
+    }
+
+    function getPiecesInCartForProduct(productId) {
+      return cart
+        .filter(item => item.productId === productId)
+        .reduce((acc, item) => acc + (Number(item.piecesDeducted) || 0), 0);
+    }
+
+    function updateSaleCalculator() {
+      const productId = document.getElementById('sale-product').value;
+      const product = products.find(p => p.id === productId);
+      const btnAdd = document.getElementById('btn-add-to-cart');
+      const btnSingle = document.getElementById('btn-unit-single');
+      const btnBox = document.getElementById('btn-unit-box');
+      const warningBox = document.getElementById('sale-warning');
+
+      if (!product) {
+        document.getElementById('battery-whole-notice').classList.add('hidden');
+        document.getElementById('info-stock').textContent = '-';
+        document.getElementById('info-pack-size').textContent = '-';
+        document.getElementById('label-single-price').textContent = '€ 0,00';
+        document.getElementById('label-single-note').textContent = 'Scala 1 pz';
+        document.getElementById('label-box-price').textContent = '€ 0,00';
+        document.getElementById('label-box-pieces').textContent = 'Scala 1 scatola';
+        document.getElementById('calc-pieces-deducted').textContent = '0 pz';
+        document.getElementById('calc-remaining-after').textContent = '0 pz';
+        document.getElementById('calc-total-price').textContent = '€ 0,00';
+        warningBox.classList.add('hidden');
+        btnSingle.disabled = false;
+        btnBox.disabled = true;
+        btnAdd.disabled = true;
+        btnAdd.classList.add('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+
+      const metrics = getProductMetrics(product);
+      const packSize = metrics.packSize;
+      const onlyWholeBattery = isBatteryProduct(product);
+      const inCartPieces = getPiecesInCartForProduct(product.id);
+      const availablePieces = Math.max(0, metrics.remainingPieces - inCartPieces);
+
+      document.getElementById('battery-whole-notice').classList.toggle('hidden', !onlyWholeBattery);
+      document.getElementById('label-single-note').textContent = onlyWholeBattery
+        ? 'Non vendibile a pezzi'
+        : 'Scala 1 pz';
+
+      document.getElementById('info-pack-size').textContent = onlyWholeBattery
+        ? `Solo intera (${packSize} pz / unità)`
+        : (packSize > 1 ? `${packSize} pezzi / scatola` : 'Solo singolo (1 pz)');
+      document.getElementById('info-stock').textContent = inCartPieces > 0
+        ? `${availablePieces} pz liberi (${inCartPieces} nel carrello)`
+        : `${availablePieces} pz (${formatBoxesAndPieces(availablePieces, packSize, product)})`;
+
+      document.getElementById('label-single-price').textContent = onlyWholeBattery
+        ? '—'
+        : formatCurrency(product.priceSingle);
+      document.getElementById('label-box-price').textContent = formatCurrency(product.priceBox);
+      document.getElementById('label-box-pieces').textContent = onlyWholeBattery
+        ? `Vendita intera (${packSize} pz)`
+        : (packSize > 1 ? `Scala ${packSize} pz` : 'Non disponibile');
+
+      btnBox.disabled = onlyWholeBattery ? false : (packSize <= 1);
+      btnSingle.disabled = onlyWholeBattery;
+
+      if (onlyWholeBattery && selectedSaleUnit !== 'box') {
+        selectedSaleUnit = 'box';
+        setSaleUnit('box');
+        return;
+      }
+
+      if (packSize <= 1 && !onlyWholeBattery && selectedSaleUnit === 'box') {
+        selectedSaleUnit = 'single';
+        setSaleUnit('single');
+        return;
+      }
+
+      const qty = Math.max(1, parseInt(document.getElementById('sale-qty').value, 10) || 1);
+      const effectivePackForSale = onlyWholeBattery ? packSize : (selectedSaleUnit === 'box' ? packSize : 1);
+      const piecesDeducted = selectedSaleUnit === 'box' ? qty * effectivePackForSale : qty;
+      const unitPrice = selectedSaleUnit === 'box'
+        ? Number(product.priceBox) || 0
+        : Number(product.priceSingle) || 0;
+      const subtotal = Number((qty * unitPrice).toFixed(2));
+      const remainingAfterRow = availablePieces - piecesDeducted;
+
+      document.getElementById('calc-pieces-deducted').textContent = `${piecesDeducted} pz`;
+      document.getElementById('calc-remaining-after').textContent = remainingAfterRow >= 0
+        ? `${remainingAfterRow} pz (${formatBoxesAndPieces(remainingAfterRow, packSize, product)})`
+        : `${remainingAfterRow} pz (Eccede giacenza)`;
+      document.getElementById('calc-total-price').textContent = formatCurrency(subtotal);
+
+      if (availablePieces === 0 || piecesDeducted > availablePieces) {
+        warningBox.classList.remove('hidden');
+        btnAdd.disabled = true;
+        btnAdd.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        warningBox.classList.add('hidden');
+        btnAdd.disabled = false;
+        btnAdd.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function handleAddToCart(event) {
+      event.preventDefault();
+      const productId = document.getElementById('sale-product').value;
+      const product = products.find(p => p.id === productId);
+      if (!product) {
+        showToast('Seleziona un prodotto valido.', 'error');
+        return;
+      }
+
+      const qty = Math.max(1, parseInt(document.getElementById('sale-qty').value, 10) || 1);
+      const metrics = getProductMetrics(product);
+      const packSize = metrics.packSize;
+      const onlyWholeBattery = isBatteryProduct(product);
+      const activeUnit = onlyWholeBattery ? 'box' : selectedSaleUnit;
+      const effectivePack = onlyWholeBattery ? packSize : (activeUnit === 'box' ? packSize : 1);
+      const piecesDeducted = activeUnit === 'box' ? qty * effectivePack : qty;
+      const inCartPieces = getPiecesInCartForProduct(product.id);
+      const availablePieces = Math.max(0, metrics.remainingPieces - inCartPieces);
+
+      if (piecesDeducted > availablePieces || availablePieces === 0) {
+        showToast('Giacenza insufficiente per questa quantità.', 'error');
+        updateSaleCalculator();
+        return;
+      }
+
+      const unitPrice = activeUnit === 'box'
+        ? Number(product.priceBox) || 0
+        : Number(product.priceSingle) || 0;
+      const lineRevenue = Number((qty * unitPrice).toFixed(2));
+      const lineProfit = Number((lineRevenue - piecesDeducted * metrics.unitCost).toFixed(2));
+
+      const existingIdx = cart.findIndex(
+        item => item.productId === product.id && item.unitType === activeUnit
+      );
+
+      if (existingIdx !== -1) {
+        cart[existingIdx].qty += qty;
+        cart[existingIdx].piecesDeducted += piecesDeducted;
+        cart[existingIdx].totalRevenue = Number((cart[existingIdx].totalRevenue + lineRevenue).toFixed(2));
+        cart[existingIdx].totalProfit = Number((cart[existingIdx].totalProfit + lineProfit).toFixed(2));
+        cart[existingIdx].isWholeBattery = onlyWholeBattery;
+      } else {
+        cart.push({
+          id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          productId: product.id,
+          productName: product.name,
+          unitType: activeUnit,
+          isWholeBattery: onlyWholeBattery,
+          qty,
+          piecesDeducted,
+          totalRevenue: lineRevenue,
+          totalProfit: lineProfit
+        });
+      }
+
+      document.getElementById('sale-qty').value = '1';
+      renderCart();
+      updateSaleCalculator();
+      showToast(`Aggiunto al carrello: ${product.name}`, 'info');
+    }
+
+    function removeCartItem(cartItemId) {
+      cart = cart.filter(item => item.id !== cartItemId);
+      renderCart();
+      updateSaleCalculator();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+      updateSaleCalculator();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('cart-items-list');
+      const countEl = document.getElementById('cart-items-count');
+      const clearBtn = document.getElementById('btn-clear-cart');
+      const checkoutBox = document.getElementById('cart-checkout-box');
+
+      countEl.textContent = String(cart.length);
+
+      if (cart.length === 0) {
+        clearBtn.classList.add('hidden');
+        checkoutBox.classList.add('hidden');
+        listEl.innerHTML = `
+          <p class="text-xs text-slate-500 text-center py-3 bg-slate-900/50 rounded-xl border border-slate-800/80">
+            Nessun articolo nel carrello cliente.
+          </p>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      checkoutBox.classList.remove('hidden');
+
+      let totalPieces = 0;
+      let totalAmount = 0;
+
+      listEl.innerHTML = cart.map(item => {
+        totalPieces += Number(item.piecesDeducted) || 0;
+        totalAmount += Number(item.totalRevenue) || 0;
+        const unitLabel = item.isWholeBattery
+          ? `${item.qty} batt. intere`
+          : (item.unitType === 'box' ? `${item.qty} scat.` : `${item.qty} pz`);
+
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-white truncate">${escapeHTML(item.productName)}</p>
+              <p class="text-[11px] text-slate-400">
+                ${unitLabel} <span class="text-amber-400 font-semibold">(-${item.piecesDeducted} pz)</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-extrabold text-emerald-400">${formatCurrency(item.totalRevenue)}</span>
+              <button type="button" data-remove-cart="${escapeHTML(item.id)}" class="btn-remove-cart p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Rimuovi riga">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-total-pieces').textContent = `${totalPieces} pz`;
+      document.getElementById('cart-total-amount').textContent = formatCurrency(totalAmount);
+    }
+
+    function confirmCheckoutCart() {
+      if (cart.length === 0) return;
+
+      for (const item of cart) {
+        const prod = products.find(p => p.id === item.productId);
+        if (!prod) {
+          showToast(`Prodotto non più presente a catalogo: ${item.productName}`, 'error');
+          return;
+        }
+        const m = getProductMetrics(prod);
+        if (item.piecesDeducted > m.remainingPieces) {
+          showToast(`Giacenza insufficiente per ${prod.name}.`, 'error');
+          return;
+        }
+      }
+
+      const saleDate = document.getElementById('sale-date').value || getTodayISO();
+      const timeNow = new Date().toTimeString().slice(0, 5);
+      let orderRevenue = 0;
+      let orderPieces = 0;
+
+      cart.forEach((item, idx) => {
+        orderRevenue += Number(item.totalRevenue) || 0;
+        orderPieces += Number(item.piecesDeducted) || 0;
+        sales.unshift({
+          id: `sale_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          date: saleDate,
+          time: timeNow,
+          productId: item.productId,
+          productName: item.productName,
+          unitType: item.unitType,
+          isWholeBattery: Boolean(item.isWholeBattery),
+          qty: item.qty,
+          piecesDeducted: item.piecesDeducted,
+          totalRevenue: item.totalRevenue,
+          totalProfit: item.totalProfit
+        });
+      });
+
+      cart = [];
+      saveAllData();
+      document.getElementById('dashboard-date').value = saleDate;
+      renderCart();
+      refreshAllViews();
+      showToast(`Ordine confermato: -${orderPieces} pz (${formatCurrency(orderRevenue)})`, 'success');
+    }
+
+    // =========================================================================
+    // MODALE NUOVO / MODIFICA PRODOTTO & CATEGORIA SINCRONIZZATA
+    // =========================================================================
+    function syncCategoryControls(categoryText) {
+      const select = document.getElementById('prod-category-select');
+      const input = document.getElementById('prod-category');
+      if (!select || !input) return;
+
+      const trimmed = (categoryText ?? '').trim();
+      input.value = trimmed;
+
+      if (!trimmed) {
+        select.value = '';
+        return;
+      }
+
+      const matched = [...select.options].find(
+        opt => opt.value !== '' && opt.value !== '__custom__' && opt.value.toLowerCase() === trimmed.toLowerCase()
+      );
+
+      if (matched) {
+        select.value = matched.value;
+        input.value = matched.value;
+      } else {
+        select.value = '__custom__';
+      }
+    }
+
+    function handleCategorySelectChange() {
+      const select = document.getElementById('prod-category-select');
+      const input = document.getElementById('prod-category');
+      if (!select || !input) return;
+
+      if (select.value === '__custom__') {
+        input.focus();
+      } else {
+        input.value = select.value;
+      }
+    }
+
+    function handleCategoryInputChange() {
+      const select = document.getElementById('prod-category-select');
+      const input = document.getElementById('prod-category');
+      if (!select || !input) return;
+
+      const val = input.value.trim();
+      if (!val) {
+        select.value = '';
+        return;
+      }
+      const matched = [...select.options].find(
+        opt => opt.value !== '' && opt.value !== '__custom__' && opt.value.toLowerCase() === val.toLowerCase()
+      );
+      select.value = matched ? matched.value : '__custom__';
+    }
+
+    function updateModalPreviews() {
+      const packSize = Math.max(1, parseInt(document.getElementById('prod-pack-size').value, 10) || 1);
+      const initialStock = Math.max(0, parseInt(document.getElementById('prod-initial-stock').value, 10) || 0);
+      const costMode = document.getElementById('prod-cost-mode').value === 'box' ? 'box' : 'single';
+      const costVal = Math.max(0, parseFloat(document.getElementById('prod-cost-value').value) || 0);
+      const categoryVal = document.getElementById('prod-category').value.trim();
+      const tempProd = { category: categoryVal };
+
+      document.getElementById('modal-stock-equivalent').textContent =
+        `Equivale a ${formatBoxesAndPieces(initialStock, packSize, tempProd)}`;
+
+      const unitCost = costMode === 'box' ? costVal / packSize : costVal;
+      document.getElementById('modal-cost-preview').textContent =
+        `Costo unitario calcolato: ${formatCurrency(unitCost)} / pz`;
+    }
+
+    function applyBoxHelperToStock() {
+      const packSize = Math.max(1, parseInt(document.getElementById('prod-pack-size').value, 10) || 1);
+      const boxes = Math.max(0, parseInt(document.getElementById('helper-boxes').value, 10) || 0);
+      const loose = Math.max(0, parseInt(document.getElementById('helper-loose').value, 10) || 0);
+      document.getElementById('prod-initial-stock').value = String(boxes * packSize + loose);
+      updateModalPreviews();
+    }
+
+    function openProductModal(productId = null) {
+      const modal = document.getElementById('product-modal');
+      const form = document.getElementById('product-form');
+      form.reset();
+      document.getElementById('helper-boxes').value = '';
+      document.getElementById('helper-loose').value = '';
+
+      if (productId) {
+        const prod = products.find(p => p.id === productId);
+        if (!prod) return;
+        document.getElementById('product-modal-title').textContent = 'Modifica Prodotto';
+        document.getElementById('prod-id').value = prod.id;
+        document.getElementById('prod-name').value = prod.name || '';
+        syncCategoryControls(prod.category || '');
+        document.getElementById('prod-pack-size').value = String(Math.max(1, Number(prod.packSize) || 1));
+        document.getElementById('prod-initial-stock').value = String(Math.max(0, Number(prod.initialStock) || 0));
+        document.getElementById('prod-price-single').value = String(Number(prod.priceSingle) || 0);
+        document.getElementById('prod-price-box').value = String(Number(prod.priceBox) || 0);
+        document.getElementById('prod-cost-mode').value = prod.costMode === 'box' ? 'box' : 'single';
+        document.getElementById('prod-cost-value').value = String(Number(prod.costValue ?? prod.costSingle) || 0);
+      } else {
+        document.getElementById('product-modal-title').textContent = 'Nuovo Prodotto';
+        document.getElementById('prod-id').value = '';
+        syncCategoryControls('');
+        document.getElementById('prod-pack-size').value = '1';
+        document.getElementById('prod-initial-stock').value = '0';
+        document.getElementById('prod-price-single').value = '';
+        document.getElementById('prod-price-box').value = '';
+        document.getElementById('prod-cost-mode').value = 'single';
+        document.getElementById('prod-cost-value').value = '0';
+      }
+
+      updateModalPreviews();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('prod-name').focus();
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveProduct(event) {
+      event.preventDefault();
+      try {
+        const idVal = document.getElementById('prod-id').value.trim();
+        const name = document.getElementById('prod-name').value.trim();
+        const category = document.getElementById('prod-category').value.trim();
+        const packSize = Math.max(1, parseInt(document.getElementById('prod-pack-size').value, 10) || 1);
+        const initialStock = Math.max(0, parseInt(document.getElementById('prod-initial-stock').value, 10) || 0);
+        const priceSingle = Math.max(0, parseFloat(document.getElementById('prod-price-single').value) || 0);
+        const priceBox = Math.max(0, parseFloat(document.getElementById('prod-price-box').value) || 0);
+        const costMode = document.getElementById('prod-cost-mode').value === 'box' ? 'box' : 'single';
+        const costValue = Math.max(0, parseFloat(document.getElementById('prod-cost-value').value) || 0);
+        const costSingle = costMode === 'box' ? costValue / packSize : costValue;
+
+        if (!name) {
+          showToast('Inserisci il nome del prodotto.', 'error');
+          return;
+        }
+
+        if (idVal) {
+          const idx = products.findIndex(p => p.id === idVal);
+          if (idx !== -1) {
+            products[idx] = {
+              ...products[idx],
+              name,
+              category,
+              packSize,
+              initialStock,
+              priceSingle,
+              priceBox,
+              costMode,
+              costValue,
+              costSingle
+            };
+            showToast('Prodotto aggiornato a catalogo.', 'success');
+          }
+        } else {
+          const newProd = {
+            id: `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            category,
+            packSize,
+            initialStock,
+            priceSingle,
+            priceBox,
+            costMode,
+            costValue,
+            costSingle
+          };
+          products.push(newProd);
+          document.getElementById('sale-product').value = newProd.id;
+          showToast('Prodotto aggiunto al catalogo.', 'success');
+        }
+
+        saveAllData();
+        closeProductModal();
+        refreshAllViews();
+      } catch (err) {
+        console.error('Errore salvataggio prodotto:', err);
+        showToast('Errore durante il salvataggio del prodotto.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // ELIMINAZIONE SINGOLA E MULTIPLA PRODOTTI
+    // =========================================================================
+    function deleteSingleProduct(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      openConfirmModal(
+        'Elimina prodotto',
+        `Vuoi eliminare "${prod.name}" dal catalogo?`,
+        () => {
+          products = products.filter(p => p.id !== productId);
+          selectedProductIds.delete(productId);
+          cart = cart.filter(item => item.productId !== productId);
+          saveAllData();
+          renderCart();
+          refreshAllViews();
+          showToast('Prodotto eliminato.', 'info');
+        }
+      );
+    }
+
+    function toggleBulkSelectMode(forceState = null) {
+      isBulkSelectMode = typeof forceState === 'boolean' ? forceState : !isBulkSelectMode;
+      if (!isBulkSelectMode) {
+        selectedProductIds.clear();
+      }
+      document.getElementById('th-bulk-select').classList.toggle('hidden', !isBulkSelectMode);
+      document.getElementById('bulk-action-bar').classList.toggle('hidden', !isBulkSelectMode);
+      renderInventoryTable();
+      updateBulkSelectionBar();
+    }
+
+    function getFilteredProducts() {
+      const query = (document.getElementById('search-inventory')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('filter-category')?.value || 'all';
+
+      return products.filter(p => {
+        const matchesName = !query || String(p.name || '').toLowerCase().includes(query);
+        const pCat = String(p.category || '').trim();
+        const matchesCat =
+          catFilter === 'all' ||
+          (catFilter === '__none__' && !pCat) ||
+          pCat.toLowerCase() === catFilter.toLowerCase();
+        return matchesName && matchesCat;
+      });
+    }
+
+    function toggleSelectAllFiltered(checked) {
+      const filtered = getFilteredProducts();
+      if (checked) {
+        filtered.forEach(p => selectedProductIds.add(p.id));
+      } else {
+        filtered.forEach(p => selectedProductIds.delete(p.id));
+      }
+      renderInventoryTable();
+    }
+
+    function updateBulkSelectionBar() {
+      const count = selectedProductIds.size;
+      document.getElementById('bulk-selected-count').textContent = `${count} selezionati`;
+      document.getElementById('btn-confirm-bulk-delete').disabled = count === 0;
+
+      const filtered = getFilteredProducts();
+      const selectAllChk = document.getElementById('bulk-select-all-checkbox');
+      if (selectAllChk) {
+        selectAllChk.checked = filtered.length > 0 && filtered.every(p => selectedProductIds.has(p.id));
+      }
+    }
+
+    function deleteBulkSelectedProducts() {
+      if (selectedProductIds.size === 0) return;
+      const count = selectedProductIds.size;
+      openConfirmModal(
+        'Elimina prodotti selezionati',
+        `Vuoi eliminare ${count} prodotti selezionati dal catalogo?`,
+        () => {
+          products = products.filter(p => !selectedProductIds.has(p.id));
+          cart = cart.filter(item => !selectedProductIds.has(item.productId));
+          selectedProductIds.clear();
+          isBulkSelectMode = false;
+          document.getElementById('th-bulk-select').classList.add('hidden');
+          document.getElementById('bulk-action-bar').classList.add('hidden');
+          saveAllData();
+          renderCart();
+          refreshAllViews();
+          showToast(`${count} prodotti eliminati.`, 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // TABELLA CATALOGO & FILTRO CATEGORIA
+    // =========================================================================
+    function populateCategoryFilter() {
+      const select = document.getElementById('filter-category');
+      if (!select) return;
+      const current = select.value;
+
+      const presetCats = ['Batterie', 'Razzi', 'Fontane', 'Petardi', 'Candele Romane', 'Bengala'];
+      const dynamicCats = products
+        .map(p => String(p.category || '').trim())
+        .filter(Boolean);
+
+      const merged = [...new Set([...presetCats, ...dynamicCats])];
+      const hasUncategorized = products.some(p => !String(p.category || '').trim());
+
+      let html = `<option value="all">Tutte le categorie</option>`;
+      html += merged.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (hasUncategorized) {
+        html += `<option value="__none__">Senza categoria</option>`;
+      }
+
+      select.innerHTML = html;
+      const validValues = ['all', ...merged, ...(hasUncategorized ? ['__none__'] : [])];
+      if (current && validValues.includes(current)) {
+        select.value = current;
+      } else {
+        select.value = 'all';
+      }
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById('inventory-tbody');
+      const filtered = getFilteredProducts();
+      const colSpan = isBulkSelectMode ? 8 : 7;
+
+      document.getElementById('inventory-summary-footer').textContent =
+        `${filtered.length} prodotti visualizzati su ${products.length} a catalogo`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${colSpan}" class="py-8 px-4 text-center text-slate-400">
+              ${products.length === 0
+                ? 'Nessun prodotto a catalogo. Clicca su "Nuovo Prodotto" per iniziare.'
+                : 'Nessun prodotto corrisponde ai filtri impostati.'}
+            </td>
+          </tr>
+        `;
+        updateBulkSelectionBar();
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const m = getProductMetrics(p);
+        const onlyBattery = isBatteryProduct(p);
+        const checked = selectedProductIds.has(p.id);
+
+        let badgeStyle = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25';
+        if (m.remainingPieces === 0) {
+          badgeStyle = 'text-rose-400 bg-rose-500/10 border-rose-500/25';
+        } else if (m.remainingPieces <= Math.min(5, m.packSize)) {
+          badgeStyle = 'text-amber-400 bg-amber-500/10 border-amber-500/25';
+        }
+
+        const selCell = isBulkSelectMode
+          ? `<td class="py-3 pl-3.5 pr-1 text-center">
+               <input type="checkbox" data-select-prod="${escapeHTML(p.id)}" ${checked ? 'checked' : ''} class="chk-prod-select w-4 h-4 rounded border-slate-600 bg-slate-900 text-rose-500 cursor-pointer" />
+             </td>`
+          : '';
+
+        const priceCell = onlyBattery
+          ? `<div class="font-semibold text-sky-400">Intera: ${formatCurrency(p.priceBox)}</div>
+             <div class="text-[11px] text-amber-300">Solo intera</div>`
+          : `<div class="font-semibold text-white">${formatCurrency(p.priceSingle)}</div>
+             ${m.packSize > 1 ? `<div class="text-[11px] text-sky-400">Scat: ${formatCurrency(p.priceBox)}</div>` : ''}`;
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            ${selCell}
+            <td class="py-3 px-3.5">
+              <button type="button" data-edit-prod="${escapeHTML(p.id)}" class="btn-edit-prod font-bold text-white hover:text-amber-400 text-left transition">
+                ${escapeHTML(p.name)}
+              </button>
+              <div class="text-[11px] text-slate-400">${escapeHTML(p.category || 'Senza categoria')}</div>
+            </td>
+            <td class="py-3 px-3 text-center text-slate-300 font-medium">${m.packSize} pz</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">${priceCell}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-300 whitespace-nowrap">${m.soldPieces} pz</td>
+            <td class="py-3 px-3.5 text-right whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-extrabold ${badgeStyle}">
+                ${m.remainingPieces} pz
+              </span>
+              <div class="text-[11px] text-slate-400 mt-0.5">${formatBoxesAndPieces(m.remainingPieces, m.packSize, p)}</div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="font-bold text-white">${formatCurrency(m.totalRevenue)}</div>
+              <div class="text-[11px] text-emerald-400 font-medium">Utile: ${formatCurrency(m.totalProfit)}</div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-edit-prod="${escapeHTML(p.id)}" class="btn-edit-prod p-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-400 transition" title="Modifica">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button type="button" data-delete-prod="${escapeHTML(p.id)}" class="btn-delete-prod p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Elimina">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateBulkSelectionBar();
+    }
+
+    // =========================================================================
+    // STORICO VENDITE & CHIUSURE GIORNALIERE
+    // =========================================================================
+    function populateSalesDateFilter() {
+      const select = document.getElementById('filter-sales-date');
+      if (!select) return;
+      const current = select.value;
+      const dates = [...new Set(sales.map(s => s.date).filter(Boolean))].sort().reverse();
+      select.innerHTML =
+        `<option value="all">Tutte le date</option>` +
+        dates.map(d => `<option value="${escapeHTML(d)}">${escapeHTML(formatItalianDate(d))}</option>`).join('');
+      if (current && (current === 'all' || dates.includes(current))) {
+        select.value = current;
+      }
+    }
+
+    function renderSalesHistory() {
+      populateSalesDateFilter();
+      const tbody = document.getElementById('sales-history-tbody');
+      const filterVal = document.getElementById('filter-sales-date').value || 'all';
+      const rows = filterVal === 'all' ? sales : sales.filter(s => s.date === filterVal);
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 px-4 text-center text-slate-400">Nessuna vendita registrata.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(s => {
+        const unitBadge = s.isWholeBattery
+          ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-xs font-bold">Batt. Intera</span>`
+          : (s.unitType === 'box'
+            ? `<span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-xs font-bold">Scatola</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-xs font-bold">Singolo</span>`);
+        const qtyStr = s.isWholeBattery
+          ? `${s.qty} batt.`
+          : (s.unitType === 'box' ? `${s.qty} scat.` : `${s.qty} pz`);
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-3.5 whitespace-nowrap text-slate-300">
+              <div class="font-semibold">${escapeHTML(formatItalianDate(s.date))}</div>
+              <div class="text-[11px] text-slate-500">${escapeHTML(s.time || '')}</div>
+            </td>
+            <td class="py-3 px-3.5 font-bold text-white">${escapeHTML(s.productName)}</td>
+            <td class="py-3 px-3">${unitBadge}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-200">${escapeHTML(qtyStr)}</td>
+            <td class="py-3 px-3 text-right font-bold text-amber-400">-${s.piecesDeducted} pz</td>
+            <td class="py-3 px-3.5 text-right font-extrabold text-white">${formatCurrency(s.totalRevenue)}</td>
+            <td class="py-3 px-3.5 text-right font-semibold text-emerald-400">${formatCurrency(s.totalProfit)}</td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" data-cancel-sale="${escapeHTML(s.id)}" class="btn-cancel-sale px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition">
+                Annulla
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function cancelSaleRow(saleId) {
+      const target = sales.find(s => s.id === saleId);
+      if (!target) return;
+
+      openConfirmModal(
+        'Annulla vendita',
+        `Vuoi annullare la vendita di "${target.productName}" (${target.piecesDeducted} pz) e ripristinare i pezzi a magazzino?`,
+        () => {
+          sales = sales.filter(s => s.id !== saleId);
+          saveAllData();
+          refreshAllViews();
+          showToast('Vendita annullata e giacenza ripristinata.', 'info');
+        }
+      );
+    }
+
+    function computeDailyStatsForDate(dateStr) {
+      const daySales = sales.filter(s => s.date === dateStr);
+      let count = daySales.length;
+      let pieces = 0;
+      let revenue = 0;
+      let profit = 0;
+
+      for (const s of daySales) {
+        pieces += Number(s.piecesDeducted) || 0;
+        revenue += Number(s.totalRevenue) || 0;
+        profit += Number(s.totalProfit) || 0;
+      }
+
+      return {
+        date: dateStr,
+        count,
+        pieces,
+        revenue: Number(revenue.toFixed(2)),
+        profit: Number(profit.toFixed(2))
+      };
+    }
+
+    function saveDailyClosure(targetDate = null) {
+      const dateStr = targetDate || document.getElementById('closure-date').value || getTodayISO();
+      const stats = computeDailyStatsForDate(dateStr);
+      const timestamp = new Date().toLocaleString('it-IT');
+
+      const existingIdx = closures.findIndex(c => c.date === dateStr);
+      const closureRecord = {
+        id: existingIdx !== -1 ? closures[existingIdx].id : `closure_${Date.now()}`,
+        date: dateStr,
+        savedAt: timestamp,
+        count: stats.count,
+        pieces: stats.pieces,
+        revenue: stats.revenue,
+        profit: stats.profit
+      };
+
+      if (existingIdx !== -1) {
+        closures[existingIdx] = closureRecord;
+      } else {
+        closures.unshift(closureRecord);
+      }
+
+      closures.sort((a, b) => b.date.localeCompare(a.date));
+      saveAllData();
+      renderDailyClosuresAndSummary();
+      renderFinancialSummary();
+      showToast(`Chiusura giornata salvata per ${formatItalianDate(dateStr)}.`, 'success');
+    }
+
+    function deleteClosureRecord(closureId) {
+      closures = closures.filter(c => c.id !== closureId);
+      saveAllData();
+      renderDailyClosuresAndSummary();
+      renderFinancialSummary();
+      showToast('Chiusura rimossa.', 'info');
+    }
+
+    function renderDailyClosuresAndSummary() {
+      const closuresTbody = document.getElementById('closures-history-tbody');
+      if (closures.length === 0) {
+        closuresTbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 px-4 text-center text-slate-400">Nessuna chiusura giornata salvata finora.</td>
+          </tr>
+        `;
+      } else {
+        closuresTbody.innerHTML = closures.map(c => `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 font-bold text-amber-300">${escapeHTML(formatItalianDate(c.date))}</td>
+            <td class="py-3 px-4 text-xs text-slate-400">${escapeHTML(c.savedAt || '')}</td>
+            <td class="py-3 px-4 text-center text-slate-300">${c.count}</td>
+            <td class="py-3 px-4 text-right font-bold text-sky-400">${c.pieces} pz</td>
+            <td class="py-3 px-4 text-right font-extrabold text-white">${formatCurrency(c.revenue)}</td>
+            <td class="py-3 px-4 text-right font-extrabold text-emerald-400">${formatCurrency(c.profit)}</td>
+            <td class="py-3 px-4 text-center">
+              <button type="button" data-delete-closure="${escapeHTML(c.id)}" class="btn-delete-closure px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition">
+                Elimina
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const summaryTbody = document.getElementById('daily-summary-tbody');
+      const datesSet = new Set([
+        ...sales.map(s => s.date).filter(Boolean),
+        ...closures.map(c => c.date).filter(Boolean)
+      ]);
+      const sortedDates = [...datesSet].sort((a, b) => b.localeCompare(a));
+
+      if (sortedDates.length === 0) {
+        summaryTbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-6 px-4 text-center text-slate-400">Nessun movimento giornaliero registrato.</td>
+          </tr>
+        `;
+      } else {
+        summaryTbody.innerHTML = sortedDates.map(d => {
+          const st = computeDailyStatsForDate(d);
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 font-bold text-white">${escapeHTML(formatItalianDate(st.date))}</td>
+              <td class="py-3 px-4 text-center text-slate-300">${st.count}</td>
+              <td class="py-3 px-4 text-right font-bold text-sky-400">${st.pieces} pz</td>
+              <td class="py-3 px-4 text-right font-extrabold text-white">${formatCurrency(st.revenue)}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-emerald-400">${formatCurrency(st.profit)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // ESPORTAZIONE CSV, BACKUP JSON E RIPRISTINO JSON
+    // =========================================================================
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportCSV() {
+      const lines = [
+        'INVENTARIO;Nome;Categoria;Pz_Scatola;Carico_Iniziale;Pezzi_Venduti;Giacenza_Residua;Prezzo_Singolo;Prezzo_Scatola;Valore_Magazzino;Incasso_Totale;Guadagno_Totale'
+      ];
+
+      for (const p of products) {
+        const m = getProductMetrics(p);
+        lines.push([
+          `"${(p.name || '').replace(/"/g, '""')}"`,
+          `"${(p.category || '').replace(/"/g, '""')}"`,
+          m.packSize,
+          m.initialStock,
+          m.soldPieces,
+          m.remainingPieces,
+          m.priceSingle.toFixed(2).replace('.', ','),
+          m.priceBox.toFixed(2).replace('.', ','),
+          m.stockValue.toFixed(2).replace('.', ','),
+          m.totalRevenue.toFixed(2).replace('.', ','),
+          m.totalProfit.toFixed(2).replace('.', ',')
+        ].join(';'));
+      }
+
+      lines.push('');
+      lines.push('VENDITE;Data;Ora;Prodotto;Unita;Quantita;Pezzi_Scalati;Totale_Euro;Guadagno_Euro');
+      for (const s of sales) {
+        const unitText = s.isWholeBattery ? 'Batteria Intera' : (s.unitType === 'box' ? 'Scatola' : 'Singolo');
+        lines.push([
+          s.date || '',
+          s.time || '',
+          `"${(s.productName || '').replace(/"/g, '""')}"`,
+          unitText,
+          s.qty,
+          s.piecesDeducted,
+          Number(s.totalRevenue || 0).toFixed(2).replace('.', ','),
+          Number(s.totalProfit || 0).toFixed(2).replace('.', ',')
+        ].join(';'));
+      }
+
+      lines.push('');
+      lines.push('CHIUSURE_GIORNALIERE;Data;Salvata_Il;Vendite;Pezzi_Usciti;Incasso_Euro;Guadagno_Euro');
+      for (const c of closures) {
+        lines.push([
+          c.date || '',
+          `"${(c.savedAt || '').replace(/"/g, '""')}"`,
+          c.count,
+          c.pieces,
+          Number(c.revenue || 0).toFixed(2).replace('.', ','),
+          Number(c.profit || 0).toFixed(2).replace('.', ',')
+        ].join(';'));
+      }
+
+      triggerDownload('\uFEFF' + lines.join('\n'), `pyrogest_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('File CSV esportato.', 'success');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'PyroGest',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        products,
+        sales,
+        closures
+      };
+      triggerDownload(
+        JSON.stringify(payload, null, 2),
+        `pyrogest_backup_${getTodayISO()}.json`,
+        'application/json'
+      );
+      showToast('Backup JSON scaricato.', 'success');
+    }
+
+    function handleRestoreJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(parsed.products) || !Array.isArray(parsed.sales)) {
+            showToast('File di backup non valido.', 'error');
+            return;
+          }
+          products = parsed.products;
+          sales = parsed.sales;
+          closures = Array.isArray(parsed.closures) ? parsed.closures : [];
+          cart = [];
+          selectedProductIds.clear();
+          saveAllData();
+          renderCart();
+          refreshAllViews();
+          showToast('Backup ripristinato con successo.', 'success');
+        } catch (err) {
+          console.error('Errore ripristino JSON:', err);
+          showToast('Impossibile leggere il file JSON selezionato.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // AGGIORNAMENTO GLOBALE E COLLEGAMENTO LISTENER DOM
+    // =========================================================================
+    function refreshAllViews() {
+      renderFinancialSummary();
+      populateCategoryFilter();
+      populateSaleProductSelect();
+      renderInventoryTable();
+      renderSalesHistory();
+      renderDailyClosuresAndSummary();
+    }
+
+    function bindAllEventListeners() {
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-json').addEventListener('click', exportBackupJSON);
+      document.getElementById('import-json-input').addEventListener('change', handleRestoreJSON);
+
+      document.getElementById('dashboard-date').addEventListener('change', renderFinancialSummary);
+      document.getElementById('btn-dashboard-today').addEventListener('click', () => {
+        document.getElementById('dashboard-date').value = getTodayISO();
+        renderFinancialSummary();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('sale-product').addEventListener('change', () => {
+        const prod = products.find(p => p.id === document.getElementById('sale-product').value);
+        const defaultUnit = isBatteryProduct(prod) ? 'box' : 'single';
+        selectedSaleUnit = defaultUnit;
+        setSaleUnit(defaultUnit);
+      });
+      document.getElementById('btn-unit-single').addEventListener('click', () => setSaleUnit('single'));
+      document.getElementById('btn-unit-box').addEventListener('click', () => setSaleUnit('box'));
+      document.getElementById('btn-qty-minus').addEventListener('click', () => changeSaleQty(-1));
+      document.getElementById('btn-qty-plus').addEventListener('click', () => changeSaleQty(1));
+      document.getElementById('sale-qty').addEventListener('input', updateSaleCalculator);
+      document.getElementById('sale-form').addEventListener('submit', handleAddToCart);
+      document.getElementById('btn-clear-cart').addEventListener('click', clearCart);
+      document.getElementById('btn-checkout-cart').addEventListener('click', confirmCheckoutCart);
+
+      document.getElementById('cart-items-list').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-remove-cart');
+        if (btn && btn.dataset.removeCart) {
+          removeCartItem(btn.dataset.removeCart);
+        }
+      });
+
+      document.getElementById('btn-open-new-product').addEventListener('click', () => openProductModal(null));
+      document.getElementById('search-inventory').addEventListener('input', renderInventoryTable);
+      document.getElementById('filter-category').addEventListener('change', renderInventoryTable);
+      document.getElementById('btn-toggle-bulk-select').addEventListener('click', () => toggleBulkSelectMode());
+      document.getElementById('btn-cancel-bulk').addEventListener('click', () => toggleBulkSelectMode(false));
+      document.getElementById('bulk-select-all-checkbox').addEventListener('change', e => toggleSelectAllFiltered(e.target.checked));
+      document.getElementById('btn-confirm-bulk-delete').addEventListener('click', deleteBulkSelectedProducts);
+
+      document.getElementById('inventory-tbody').addEventListener('click', e => {
+        const editBtn = e.target.closest('.btn-edit-prod');
+        if (editBtn && editBtn.dataset.editProd) {
+          openProductModal(editBtn.dataset.editProd);
+          return;
+        }
+        const delBtn = e.target.closest('.btn-delete-prod');
+        if (delBtn && delBtn.dataset.deleteProd) {
+          deleteSingleProduct(delBtn.dataset.deleteProd);
+        }
+      });
+
+      document.getElementById('inventory-tbody').addEventListener('change', e => {
+        const chk = e.target.closest('.chk-prod-select');
+        if (chk && chk.dataset.selectProd) {
+          if (chk.checked) {
+            selectedProductIds.add(chk.dataset.selectProd);
+          } else {
+            selectedProductIds.delete(chk.dataset.selectProd);
+          }
+          updateBulkSelectionBar();
+        }
+      });
+
+      document.getElementById('btn-close-product-modal').addEventListener('click', closeProductModal);
+      document.getElementById('btn-cancel-product-modal').addEventListener('click', closeProductModal);
+      document.getElementById('product-form').addEventListener('submit', handleSaveProduct);
+      document.getElementById('prod-category-select').addEventListener('change', handleCategorySelectChange);
+      document.getElementById('prod-category').addEventListener('input', () => {
+        handleCategoryInputChange();
+        updateModalPreviews();
+      });
+      document.getElementById('prod-pack-size').addEventListener('input', updateModalPreviews);
+      document.getElementById('prod-initial-stock').addEventListener('input', updateModalPreviews);
+      document.getElementById('prod-cost-mode').addEventListener('change', updateModalPreviews);
+      document.getElementById('prod-cost-value').addEventListener('input', updateModalPreviews);
+      document.getElementById('btn-apply-box-helper').addEventListener('click', applyBoxHelperToStock);
+
+      document.getElementById('filter-sales-date').addEventListener('change', renderSalesHistory);
+      document.getElementById('btn-close-day-from-history').addEventListener('click', () => {
+        const currentFilter = document.getElementById('filter-sales-date').value;
+        const targetDate = currentFilter && currentFilter !== 'all'
+          ? currentFilter
+          : (document.getElementById('dashboard-date').value || getTodayISO());
+        document.getElementById('closure-date').value = targetDate;
+        switchTab('daily');
+        saveDailyClosure(targetDate);
+      });
+
+      document.getElementById('sales-history-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-cancel-sale');
+        if (btn && btn.dataset.cancelSale) {
+          cancelSaleRow(btn.dataset.cancelSale);
+        }
+      });
+
+      document.getElementById('btn-save-closure').addEventListener('click', () => saveDailyClosure());
+
+      document.getElementById('closures-history-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-delete-closure');
+        if (btn && btn.dataset.deleteClosure) {
+          deleteClosureRecord(btn.dataset.deleteClosure);
+        }
+      });
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        const cb = pendingConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      });
+    }
+
+    // =========================================================================
+    // INIZIALIZZAZIONE ALL'AVVIO
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      const todayISO = getTodayISO();
+      document.getElementById('dashboard-date').value = todayISO;
+            document.getElementById('sale-date').value = todayISO;
+      document.getElementById('closure-date').value = todayISO;
+
+      bindAllEventListeners();
+      loadAllData();
+      renderCart();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
