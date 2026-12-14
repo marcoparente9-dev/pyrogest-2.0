@@ -166,6 +166,17 @@
   .pyro-empty{grid-column:1/-1;text-align:center;font-size:.8rem;opacity:.7;padding:14px 0}
   body.pyro-tiles-on #sale-product{display:none}
 
+  #pyro-tilebar{display:flex;gap:8px;margin-bottom:8px}
+  #pyro-tilebar input{flex:1;min-width:0;margin:0 !important}
+  #pyro-reorder{flex:none;padding:0 12px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid var(--nav-line);background:var(--nav-on-bg);color:var(--nav-on-fg);cursor:pointer;font-family:inherit}
+  #pyro-reorder-tools{display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center;font-size:11px;font-weight:600}
+  body.pyro-reordering #pyro-reorder-tools{display:flex}
+  #pyro-reorder-tools button{padding:6px 10px;border-radius:10px;border:1px solid var(--nav-line);background:var(--nav-on-bg);color:var(--nav-on-fg);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .pyro-tile.moving{border-style:dashed;cursor:default}
+  .pyro-arrows{display:flex;gap:6px;margin-top:4px}
+  .pyro-arrows button{flex:1;min-height:36px;border-radius:10px;border:1px solid hsla(var(--h),85%,60%,.5);background:hsla(var(--h),85%,55%,.18);color:inherit;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+  .pyro-arrows button:disabled{opacity:.3}
+
   /* --- Barra in basso --- */
   #pyro-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:space-around;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--nav-bg);border-top:1px solid var(--nav-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
   #pyro-nav button{border:0;background:transparent;font-family:inherit;cursor:pointer;position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;font-size:11px;font-weight:700;color:var(--nav-fg)}
@@ -335,6 +346,49 @@
     return { h: h, i: '🎇' };
   }
 
+  /* ---------- Ordine dei riquadri (salvato sul telefono) ---------- */
+  var ORDER_KEY = 'pyrogest_tile_order';
+  var reorderOn = false;
+  function loadOrder() {
+    try {
+      var a = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveOrder(ids) {
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch (e) {}
+  }
+  function orderedList(list) {
+    var order = loadOrder();
+    var pos = {};
+    order.forEach(function (id, i) { pos[id] = i; });
+    var known = list.filter(function (p) { return pos[p.id] !== undefined; })
+      .sort(function (a, b) { return pos[a.id] - pos[b.id]; });
+    var fresh = list.filter(function (p) { return pos[p.id] === undefined; });
+    return known.concat(fresh);
+  }
+  function moveTile(id, dir) {
+    var ids = orderedList(products).map(function (p) { return p.id; });
+    var i = ids.indexOf(id);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    ids.splice(j, 0, ids.splice(i, 1)[0]);
+    saveOrder(ids);
+    renderTiles();
+  }
+  function sortTiles(mode) {
+    var list = products.slice().sort(function (a, b) {
+      var ca = String(a.category || '').toLowerCase();
+      var cb = String(b.category || '').toLowerCase();
+      var na = String(a.name || '').toLowerCase();
+      var nb = String(b.name || '').toLowerCase();
+      if (mode === 'cat' && ca !== cb) return ca.localeCompare(cb, 'it');
+      return na.localeCompare(nb, 'it');
+    });
+    saveOrder(list.map(function (p) { return p.id; }));
+    renderTiles();
+  }
+
   function buildTiles() {
     var sel = document.getElementById('sale-product');
     if (!sel || document.getElementById('pyro-tiles')) return;
@@ -343,12 +397,52 @@
     search.type = 'search';
     search.id = 'sale-product-search';
     search.placeholder = 'Cerca prodotto...';
-    search.className = 'w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 mb-2';
+    search.className = 'w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500';
     search.addEventListener('input', renderTiles);
+
+    var rb = document.createElement('button');
+    rb.type = 'button';
+    rb.id = 'pyro-reorder';
+    rb.textContent = '↕ Riordina';
+    rb.addEventListener('click', function () {
+      reorderOn = !reorderOn;
+      document.body.classList.toggle('pyro-reordering', reorderOn);
+      rb.textContent = reorderOn ? '✓ Fatto' : '↕ Riordina';
+      search.disabled = reorderOn;
+      if (reorderOn) search.value = '';
+      renderTiles();
+    });
+
+    var bar = document.createElement('div');
+    bar.id = 'pyro-tilebar';
+    bar.appendChild(search);
+    bar.appendChild(rb);
+
+    var tools = document.createElement('div');
+    tools.id = 'pyro-reorder-tools';
+    var hint = document.createElement('span');
+    hint.textContent = 'Usa ◀ ▶ per spostare. Ordina:';
+    var bAz = document.createElement('button');
+    bAz.type = 'button';
+    bAz.textContent = 'A → Z';
+    bAz.addEventListener('click', function () { sortTiles('az'); });
+    var bCat = document.createElement('button');
+    bCat.type = 'button';
+    bCat.textContent = 'Per categoria';
+    bCat.addEventListener('click', function () { sortTiles('cat'); });
+    tools.appendChild(hint);
+    tools.appendChild(bAz);
+    tools.appendChild(bCat);
 
     var grid = document.createElement('div');
     grid.id = 'pyro-tiles';
     grid.addEventListener('click', function (e) {
+      var mv = e.target.closest('[data-move]');
+      if (mv) {
+        moveTile(mv.getAttribute('data-pid'), parseInt(mv.getAttribute('data-move'), 10));
+        return;
+      }
+      if (reorderOn) return;
       var t = e.target.closest('.pyro-tile');
       if (!t) return;
       sel.value = t.getAttribute('data-pid');
@@ -356,7 +450,8 @@
       renderTiles();
     });
 
-    sel.parentNode.insertBefore(search, sel);
+    sel.parentNode.insertBefore(bar, sel);
+    sel.parentNode.insertBefore(tools, sel);
     sel.parentNode.insertBefore(grid, sel);
     document.body.classList.add('pyro-tiles-on');
   }
@@ -368,8 +463,8 @@
     var search = document.getElementById('sale-product-search');
     var q = search ? search.value.trim().toLowerCase() : '';
     var cur = sel.value;
-    var list = products.filter(function (p) {
-      return !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
+    var list = orderedList(products).filter(function (p) {
+      return reorderOn || !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
     });
 
     grid.textContent = '';
@@ -381,7 +476,7 @@
       return;
     }
 
-    list.forEach(function (p) {
+    list.forEach(function (p, idx) {
       var m = getProductMetrics(p);
       var pack = m.packSize;
       var inCart = typeof getPiecesInCartForProduct === 'function' ? getPiecesInCartForProduct(p.id) : 0;
@@ -389,9 +484,9 @@
       var bat = isBatteryProduct(p);
       var info = catInfo(p.category);
 
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pyro-tile' + (p.id === cur ? ' sel' : '') + (avail === 0 ? ' out' : (avail <= Math.min(5, pack) ? ' low' : ''));
+      var b = document.createElement(reorderOn ? 'div' : 'button');
+      if (!reorderOn) b.type = 'button';
+      b.className = 'pyro-tile' + (reorderOn ? ' moving' : '') + (p.id === cur && !reorderOn ? ' sel' : '') + (avail === 0 ? ' out' : (avail <= Math.min(5, pack) ? ' low' : ''));
       b.style.setProperty('--h', String(info.h));
       b.setAttribute('data-pid', p.id);
       b.title = p.name;
@@ -411,6 +506,21 @@
       b.appendChild(ic);
       b.appendChild(nm);
       b.appendChild(mt);
+      if (reorderOn) {
+        var ar = document.createElement('div');
+        ar.className = 'pyro-arrows';
+        [['◀', -1, idx === 0], ['▶', 1, idx === list.length - 1]].forEach(function (a) {
+          var ab = document.createElement('button');
+          ab.type = 'button';
+          ab.textContent = a[0];
+          ab.setAttribute('data-move', String(a[1]));
+          ab.setAttribute('data-pid', p.id);
+          ab.setAttribute('aria-label', a[1] < 0 ? 'Sposta prima' : 'Sposta dopo');
+          ab.disabled = a[2];
+          ar.appendChild(ab);
+        });
+        b.appendChild(ar);
+      }
       grid.appendChild(b);
     });
   }
