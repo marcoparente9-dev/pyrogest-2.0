@@ -110,7 +110,7 @@
   html[data-theme="dark"] .glass-card{background:rgba(27,22,58,.86);box-shadow:0 10px 30px rgba(5,3,20,.35)}
   html[data-theme="dark"] .glass-card:not([class*="border-amber"]){border-color:rgba(167,139,250,.2)}
   html[data-theme="dark"] header[class]{background-color:rgba(12,10,32,.88);border-color:rgba(167,139,250,.18)}
-  html[data-theme="dark"] #product-modal,html[data-theme="dark"] #confirm-modal,html[data-theme="dark"] #carico-modal{background-color:rgba(8,6,24,.8)}
+  html[data-theme="dark"] #product-modal,html[data-theme="dark"] #confirm-modal,html[data-theme="dark"] #carico-modal,html[data-theme="dark"] #pyro-modal{background-color:rgba(8,6,24,.8)}
   html[data-theme="dark"] header h1{background-image:linear-gradient(90deg,#fbbf24,#fb923c,#f472b6)}
 
   /* --- Tema chiaro: giorno di fiera --- */
@@ -119,7 +119,7 @@
   html[data-theme="light"] .glass-card{background:rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(90,60,140,.10)}
   html[data-theme="light"] .glass-card:not([class*="border-amber"]){border-color:rgba(124,92,180,.18)}
   html[data-theme="light"] header[class]{background-color:rgba(255,248,236,.92);border-color:rgba(124,92,180,.16)}
-  html[data-theme="light"] #product-modal,html[data-theme="light"] #confirm-modal,html[data-theme="light"] #carico-modal{background-color:rgba(60,40,90,.45)}
+  html[data-theme="light"] #product-modal,html[data-theme="light"] #confirm-modal,html[data-theme="light"] #carico-modal,html[data-theme="light"] #pyro-modal{background-color:rgba(60,40,90,.45)}
   html[data-theme="light"] thead tr[class]{background-color:#f4eafa}
   html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator{filter:none}
   html[data-theme="light"] header h1{background-image:linear-gradient(90deg,#d97706,#ea580c,#db2777)}
@@ -176,6 +176,31 @@
   .pyro-arrows{display:flex;gap:6px;margin-top:4px}
   .pyro-arrows button{flex:1;min-height:36px;border-radius:10px;border:1px solid hsla(var(--h),85%,60%,.5);background:hsla(var(--h),85%,55%,.18);color:inherit;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
   .pyro-arrows button:disabled{opacity:.3}
+
+  #pyro-modal,#carico-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+  #pyro-modal > div,#carico-modal > div{width:100%;max-width:24rem;max-height:calc(100vh - 32px);overflow-y:auto;padding:20px;border-radius:16px;border:1px solid var(--nav-line)}
+  html[data-theme="dark"] #pyro-modal > div,html[data-theme="dark"] #carico-modal > div{background:#1b163a;color:#f4f1ff}
+  html[data-theme="light"] #pyro-modal > div,html[data-theme="light"] #carico-modal > div{background:#fff;color:#231b3a}
+  #pyro-scan{flex:none;width:48px;border-radius:12px;font-size:20px;border:1px solid var(--nav-line);background:var(--nav-on-bg);cursor:pointer;font-family:inherit}
+  #pyro-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #pyro-cats::-webkit-scrollbar{display:none}
+  #pyro-cats button{flex:none;padding:8px 13px;border-radius:9999px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;color:inherit;border:1.5px solid hsla(var(--h),80%,60%,.45);background:hsla(var(--h),80%,58%,.12)}
+  #pyro-cats button.on{background:hsl(var(--h),80%,52%);border-color:hsl(var(--h),80%,52%);color:#fff}
+  body.pyro-reordering #pyro-cats{display:none !important}
+  .pyro-video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:#000;display:block}
+  .pyro-picklist{max-height:48vh;overflow-y:auto;margin-top:10px}
+  .pyro-pick{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--nav-line);background:var(--nav-on-bg);color:inherit;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px}
+  .pyro-pick small{opacity:.65;font-weight:600;font-size:11px}
+  #pyro-backup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;margin-bottom:18px;border:1px solid rgba(56,189,248,.5);background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(168,85,247,.16))}
+  #pyro-backup .ico{font-size:26px;line-height:1}
+  #pyro-backup .txt{flex:1;min-width:160px}
+  #pyro-backup .t{font-weight:800;font-size:14px}
+  #pyro-backup .s{font-size:12px;opacity:.8;margin-top:2px}
+  #pyro-backup .act{display:flex;gap:8px;width:100%}
+  @media (min-width:640px){#pyro-backup .act{width:auto}}
+  #pyro-backup button{flex:1;min-height:44px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;border:0}
+  #pyro-backup .go{background-image:linear-gradient(135deg,#38bdf8,#818cf8);color:#0b1020}
+  #pyro-backup .later{background:transparent;border:1px solid var(--nav-line);color:inherit;font-weight:700}
 
   /* --- Barra in basso --- */
   #pyro-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:space-around;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--nav-bg);border-top:1px solid var(--nav-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -450,8 +475,28 @@
       renderTiles();
     });
 
+    var scan = document.createElement('button');
+    scan.type = 'button';
+    scan.id = 'pyro-scan';
+    scan.title = 'Scansiona codice a barre';
+    scan.setAttribute('aria-label', 'Scansiona codice a barre');
+    scan.textContent = '📷';
+    scan.addEventListener('click', scanToSell);
+    bar.insertBefore(scan, rb);
+
+    var cats = document.createElement('div');
+    cats.id = 'pyro-cats';
+    cats.addEventListener('click', function (e) {
+      var c = e.target.closest('button[data-cat]');
+      if (!c) return;
+      catFilter = c.getAttribute('data-cat');
+      try { localStorage.setItem(CAT_KEY, catFilter); } catch (err) {}
+      renderTiles();
+    });
+
     sel.parentNode.insertBefore(bar, sel);
     sel.parentNode.insertBefore(tools, sel);
+    sel.parentNode.insertBefore(cats, sel);
     sel.parentNode.insertBefore(grid, sel);
     document.body.classList.add('pyro-tiles-on');
   }
@@ -463,8 +508,11 @@
     var search = document.getElementById('sale-product-search');
     var q = search ? search.value.trim().toLowerCase() : '';
     var cur = sel.value;
+    renderCats();
     var list = orderedList(products).filter(function (p) {
-      return reorderOn || !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
+      if (reorderOn) return true;
+      if (catFilter !== 'all' && catKey(p.category) !== catFilter) return false;
+      return !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
     });
 
     grid.textContent = '';
@@ -523,6 +571,471 @@
       }
       grid.appendChild(b);
     });
+  }
+
+  /* ---------- Filtro per categoria sui riquadri ---------- */
+  var CAT_KEY = 'pyrogest_tile_cat';
+  var catFilter = (function () { try { return localStorage.getItem(CAT_KEY) || 'all'; } catch (e) { return 'all'; } })();
+  function catKey(c) { return String(c || '').trim().toLowerCase(); }
+
+  function renderCats() {
+    var box = document.getElementById('pyro-cats');
+    if (!box || !ready()) return;
+    var seen = {}, list = [];
+    orderedList(products).forEach(function (p) {
+      var k = catKey(p.category);
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      list.push({ k: k, label: String(p.category).trim() });
+    });
+    if (catFilter !== 'all' && products.length && !seen[catFilter]) {
+      catFilter = 'all';
+      try { localStorage.setItem(CAT_KEY, 'all'); } catch (e) {}
+    }
+    box.textContent = '';
+    box.style.display = list.length < 2 ? 'none' : '';
+    if (list.length < 2) return;
+    [{ k: 'all', label: 'Tutte', h: 270, i: '✨' }].concat(list.map(function (c) {
+      var inf = catInfo(c.label);
+      return { k: c.k, label: c.label, h: inf.h, i: inf.i };
+    })).forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-cat', c.k);
+      b.style.setProperty('--h', String(c.h));
+      if (c.k === catFilter) b.className = 'on';
+      b.textContent = c.i + ' ' + c.label;
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- Finestre a comparsa ---------- */
+  var INPUT_CLS = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base text-white';
+  function makeModal(title, sub) {
+    var old = document.getElementById('pyro-modal');
+    if (old && old._close) old._close();
+    var root = document.createElement('div');
+    root.id = 'pyro-modal';
+    root.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4';
+    var box = document.createElement('div');
+    box.className = 'bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl';
+    var h = document.createElement('h3');
+    h.className = 'text-base font-extrabold text-white';
+    h.textContent = title;
+    box.appendChild(h);
+    if (sub) {
+      var sp = document.createElement('p');
+      sp.className = 'text-xs text-slate-400 mt-1';
+      sp.textContent = sub;
+      box.appendChild(sp);
+    }
+    var body = document.createElement('div');
+    body.className = 'mt-3';
+    box.appendChild(body);
+    var foot = document.createElement('div');
+    foot.className = 'flex justify-end mt-4';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'px-4 py-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold';
+    x.textContent = 'Chiudi';
+    foot.appendChild(x);
+    box.appendChild(foot);
+    root.appendChild(box);
+    document.body.appendChild(root);
+    var md = {
+      root: root, body: body, onClose: null,
+      close: function () {
+        if (md.onClose) { var f = md.onClose; md.onClose = null; f(); }
+        root.remove();
+      }
+    };
+    root._close = md.close;
+    x.onclick = md.close;
+    root.addEventListener('click', function (e) { if (e.target === root) md.close(); });
+    return md;
+  }
+
+  /* ---------- Codici a barre ---------- */
+  function codesOf(p) { return Array.isArray(p.barcodes) ? p.barcodes : []; }
+  function findByCode(code) {
+    return products.find(function (p) { return codesOf(p).indexOf(code) !== -1; });
+  }
+  function addCode(p, code) {
+    products.forEach(function (x) {
+      if (x !== p && codesOf(x).indexOf(code) !== -1) {
+        x.barcodes = codesOf(x).filter(function (c) { return c !== code; });
+      }
+    });
+    if (codesOf(p).indexOf(code) === -1) p.barcodes = codesOf(p).concat([code]);
+    saveAllData();
+    refreshAllViews();
+  }
+  function removeCode(p, code) {
+    p.barcodes = codesOf(p).filter(function (c) { return c !== code; });
+    saveAllData();
+    refreshAllViews();
+  }
+
+  function selectProduct(id) {
+    var rb = document.getElementById('pyro-reorder');
+    if (reorderOn && rb) rb.click();
+    goTab('pos');
+    var sel = document.getElementById('sale-product');
+    if (!sel) return;
+    var p = products.find(function (x) { return x.id === id; });
+    if (p && catFilter !== 'all' && catKey(p.category) !== catFilter) {
+      catFilter = 'all';
+      try { localStorage.setItem(CAT_KEY, 'all'); } catch (e) {}
+    }
+    var search = document.getElementById('sale-product-search');
+    if (search) search.value = '';
+    sel.value = id;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    renderTiles();
+    setTimeout(function () {
+      var t = [].slice.call(document.querySelectorAll('.pyro-tile')).filter(function (el) {
+        return el.getAttribute('data-pid') === id;
+      })[0];
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  }
+
+  var scanStream = null, scanTimer = null;
+  function stopScan() {
+    if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+    if (scanStream) {
+      scanStream.getTracks().forEach(function (t) { t.stop(); });
+      scanStream = null;
+    }
+  }
+
+  function openScanner(onCode, title, sub) {
+    var md = makeModal(title || 'Scansiona codice a barre', sub);
+    md.onClose = stopScan;
+
+    var video = document.createElement('video');
+    video.className = 'pyro-video';
+    video.setAttribute('playsinline', '');
+    video.muted = true;
+    video.autoplay = true;
+    var status = document.createElement('p');
+    status.className = 'text-xs text-slate-400 mt-2';
+    status.textContent = 'Avvio fotocamera…';
+
+    var row = document.createElement('div');
+    row.className = 'flex gap-2 mt-3';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.inputMode = 'numeric';
+    inp.placeholder = 'Oppure scrivi il codice';
+    inp.className = INPUT_CLS;
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold';
+    ok.textContent = 'OK';
+    row.appendChild(inp);
+    row.appendChild(ok);
+
+    md.body.appendChild(video);
+    md.body.appendChild(status);
+    md.body.appendChild(row);
+
+    var finished = false;
+    function done(code) {
+      code = String(code || '').trim();
+      if (!code || finished) return;
+      finished = true;
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+      md.close();
+      onCode(code);
+    }
+    ok.onclick = function () { done(inp.value); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') done(inp.value); });
+
+    function noCamera(msg) {
+      video.remove();
+      status.textContent = msg;
+    }
+
+    if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      noCamera('Qui la fotocamera non legge i codici (serve Chrome su Android). Scrivi il numero sotto le barre.');
+      return;
+    }
+
+    window.BarcodeDetector.getSupportedFormats().then(function (formats) {
+      if (!formats || !formats.length) throw new Error('noformats');
+      var det = new window.BarcodeDetector({ formats: formats });
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+        .then(function (stream) {
+          if (finished || !document.body.contains(md.root)) {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            return;
+          }
+          scanStream = stream;
+          video.srcObject = stream;
+          return Promise.resolve(video.play()).catch(function () {}).then(function () {
+            status.textContent = 'Inquadra il codice a barre, tenendo il telefono fermo.';
+            (function loop() {
+              if (!scanStream || finished) return;
+              det.detect(video).then(function (res) {
+                if (res && res.length && res[0].rawValue) done(res[0].rawValue);
+                else scanTimer = setTimeout(loop, 200);
+              }).catch(function () { scanTimer = setTimeout(loop, 300); });
+            })();
+          });
+        });
+    }).catch(function (err) {
+      if (finished) return;
+      stopScan();
+      noCamera(err && err.name === 'NotAllowedError'
+        ? 'Permesso fotocamera negato: tocca il lucchetto accanto all\'indirizzo e consenti la fotocamera. Oppure scrivi il codice.'
+        : 'Fotocamera non disponibile su questo dispositivo: scrivi il codice qui sotto.');
+    });
+  }
+
+  function scanToSell() {
+    openScanner(function (code) {
+      var p = findByCode(code);
+      if (p) {
+        selectProduct(p.id);
+        showToast('Selezionato: ' + p.name, 'success');
+      } else {
+        askAssign(code);
+      }
+    });
+  }
+
+  function askAssign(code) {
+    if (!products.length) {
+      showToast('Codice ' + code + ': prima aggiungi i prodotti nel catalogo.', 'info');
+      return;
+    }
+    var md = makeModal('Codice nuovo', 'Il codice ' + code + ' non è ancora associato. A quale prodotto appartiene?');
+    var s = document.createElement('input');
+    s.type = 'search';
+    s.placeholder = 'Cerca prodotto...';
+    s.className = INPUT_CLS;
+    var listBox = document.createElement('div');
+    listBox.className = 'pyro-picklist';
+    function draw() {
+      var q = s.value.trim().toLowerCase();
+      listBox.textContent = '';
+      orderedList(products).filter(function (p) {
+        return !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
+      }).forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pyro-pick';
+        var n = document.createElement('span');
+        n.textContent = p.name;
+        var c = document.createElement('small');
+        c.textContent = p.category || '';
+        b.appendChild(n);
+        b.appendChild(c);
+        b.onclick = function () {
+          addCode(p, code);
+          md.close();
+          selectProduct(p.id);
+          showToast('Codice associato a ' + p.name, 'success');
+        };
+        listBox.appendChild(b);
+      });
+    }
+    s.addEventListener('input', draw);
+    md.body.appendChild(s);
+    md.body.appendChild(listBox);
+    draw();
+  }
+
+  function openCodes(id) {
+    var p = products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var md = makeModal('Codici a barre', p.name);
+    var codes = codesOf(p);
+    if (!codes.length) {
+      var e = document.createElement('p');
+      e.className = 'text-sm text-slate-400';
+      e.textContent = 'Nessun codice associato. Aggiungilo per trovare il prodotto con la fotocamera.';
+      md.body.appendChild(e);
+    }
+    codes.forEach(function (c) {
+      var r = document.createElement('div');
+      r.className = 'pyro-pick';
+      var t = document.createElement('span');
+      t.textContent = c;
+      t.style.fontVariantNumeric = 'tabular-nums';
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'text-rose-400 text-xs font-bold';
+      rm.textContent = 'Rimuovi';
+      rm.onclick = function () {
+        removeCode(p, c);
+        showToast('Codice rimosso.', 'info');
+        openCodes(id);
+      };
+      r.appendChild(t);
+      r.appendChild(rm);
+      md.body.appendChild(r);
+    });
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'w-full mt-2 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold';
+    add.textContent = '📷 Aggiungi codice';
+    add.onclick = function () {
+      md.close();
+      openScanner(function (code) {
+        var other = findByCode(code);
+        addCode(p, code);
+        showToast(other && other !== p ? 'Codice spostato da ' + other.name + ' a ' + p.name : 'Codice aggiunto a ' + p.name, 'success');
+        openCodes(id);
+      }, 'Nuovo codice', p.name);
+    };
+    md.body.appendChild(add);
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.btn-codici');
+    if (b) openCodes(b.getAttribute('data-codici'));
+  });
+
+  /* ---------- Promemoria backup ---------- */
+  var BK_KEY = 'pyrogest_backup_info';
+  var SNOOZE_KEY = 'pyrogest_backup_snooze';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function dataHash() {
+    var s = JSON.stringify([products, sales, closures]);
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return s.length + ':' + h;
+  }
+  function readBk() {
+    try { return JSON.parse(lsGet(BK_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function localISO(d) {
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+  function markBackup() {
+    lsSet(BK_KEY, JSON.stringify({ at: new Date().toISOString(), hash: dataHash() }));
+    renderBackupBanner();
+  }
+  function backupText() {
+    return JSON.stringify({
+      app: 'PyroGest', version: 2, exportedAt: new Date().toISOString(),
+      products: products, sales: sales, closures: closures
+    }, null, 2);
+  }
+  function canShareFile(f) {
+    try { return !!(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); }
+    catch (e) { return false; }
+  }
+  function downloadBackup() {
+    exportBackupJSON();
+    markBackup();
+  }
+  function shareBackup() {
+    var name = 'pyrogest_backup_' + getTodayISO();
+    var text = backupText();
+    var file = null;
+    try {
+      var fj = new File([text], name + '.json', { type: 'application/json' });
+      if (canShareFile(fj)) file = fj;
+      else {
+        var ft = new File([text], name + '.txt', { type: 'text/plain' });
+        if (canShareFile(ft)) file = ft;
+      }
+    } catch (e) {}
+    if (!file) { downloadBackup(); return; }
+    navigator.share({ files: [file], title: 'Backup PyroGest' })
+      .then(function () {
+        markBackup();
+        showToast('Backup salvato ✓', 'success');
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        downloadBackup();
+      });
+  }
+  function lastBackupText(info) {
+    if (!info.at) return 'Ultimo backup: mai';
+    var d = new Date(info.at);
+    var day = localISO(d);
+    var today = getTodayISO();
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    var hh = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    var when = day === today ? 'oggi alle ' + hh
+      : day === localISO(y) ? 'ieri alle ' + hh
+      : d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) + ' alle ' + hh;
+    return 'Ultimo backup: ' + when;
+  }
+  function renderBackupBanner() {
+    if (!ready() || typeof sales === 'undefined') return;
+    var main = document.querySelector('main');
+    if (!main) return;
+    var info = readBk();
+    var today = getTodayISO();
+    var dirty = info.hash !== dataHash();
+    var hasData = products.length > 0 || sales.length > 0;
+    var backedToday = info.at && localISO(new Date(info.at)) === today;
+    var show = hasData && dirty && lsGet(SNOOZE_KEY) !== today &&
+      (!backedToday || new Date().getHours() >= 19);
+    var el = document.getElementById('pyro-backup');
+    if (!show) { if (el) el.remove(); return; }
+    var sub = lastBackupText(info) + ' · ci sono dati non salvati';
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pyro-backup';
+      el.innerHTML = '<div class="ico">💾</div><div class="txt"><div class="t">Fai il backup dei dati</div><div class="s"></div></div>' +
+        '<div class="act"><button type="button" class="go">Salva e condividi</button><button type="button" class="later">Più tardi</button></div>';
+      el.querySelector('.go').onclick = shareBackup;
+      el.querySelector('.later').onclick = function () {
+        lsSet(SNOOZE_KEY, getTodayISO());
+        renderBackupBanner();
+      };
+      main.insertBefore(el, main.firstChild);
+    }
+    var s = el.querySelector('.s');
+    if (s.textContent !== sub) s.textContent = sub;
+  }
+  var runBanner = throttled(renderBackupBanner);
+
+  function hookBackup() {
+    var exp = document.getElementById('btn-export-json');
+    if (exp) exp.addEventListener('click', function () { setTimeout(markBackup, 0); });
+    var imp = document.getElementById('import-json-input');
+    if (imp) {
+      imp.setAttribute('accept', '.json,.txt,application/json,text/plain');
+      imp.addEventListener('change', function () {
+        var before = dataHash();
+        setTimeout(function () { if (dataHash() !== before) markBackup(); }, 900);
+      });
+    }
+    if (typeof window.saveAllData === 'function' && !window.saveAllData._pyro) {
+      var orig = window.saveAllData;
+      var wrapped = function () {
+        var r = orig.apply(this, arguments);
+        runBanner();
+        return r;
+      };
+      wrapped._pyro = true;
+      window.saveAllData = wrapped;
+    }
+    setInterval(renderBackupBanner, 60000);
+  }
+
+  /* ---------- Icona nuova in testata ---------- */
+  function headerIcon() {
+    var box = document.querySelector('header .w-10.h-10');
+    if (!box || box.getAttribute('data-pyro')) return;
+    box.setAttribute('data-pyro', '1');
+    box.textContent = '';
+    box.style.background = 'none';
+    box.style.overflow = 'hidden';
+    var img = new Image();
+    img.src = 'icon-192.png';
+    img.alt = '';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+    box.appendChild(img);
   }
 
   /* ---------- Carico merce ---------- */
@@ -603,6 +1116,21 @@
             btn.textContent = '+ Carico';
             del.parentNode.insertBefore(btn, del.parentNode.firstChild);
           }
+          var pid = del.getAttribute('data-delete-prod');
+          var prod = products.find(function (x) { return x.id === pid; });
+          var n = prod ? codesOf(prod).length : 0;
+          var label = '🏷️' + (n ? ' ' + n : '');
+          var cb = tr.querySelector('.btn-codici');
+          if (!cb) {
+            cb = document.createElement('button');
+            cb.type = 'button';
+            cb.className = 'btn-codici px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition';
+            cb.setAttribute('data-codici', pid);
+            cb.title = 'Codici a barre';
+            var after = tr.querySelector('.btn-carico');
+            after.parentNode.insertBefore(cb, after.nextSibling);
+          }
+          if (cb.textContent !== label) cb.textContent = label;
           var badge = tr.querySelector('span.inline-block.rounded-lg');
           var cls = badge ? badge.className : '';
           var level = cls.indexOf('rose') !== -1 ? 'out' : (cls.indexOf('amber') !== -1 ? 'low' : 'ok');
@@ -619,11 +1147,16 @@
 
   function init() {
     buildThemeButton();
+    headerIcon();
     buildNav();
     buildTiles();
     enhance();
     syncNav();
     renderTiles();
+    hookBackup();
+    renderBackupBanner();
+    window.addEventListener('load', function () { renderTiles(); renderBackupBanner(); });
+    setTimeout(renderBackupBanner, 1500);
 
     var runEnhance = throttled(enhance);
     var runTiles = throttled(function () { renderTiles(); syncNav(); });
