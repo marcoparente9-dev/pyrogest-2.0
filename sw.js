@@ -1,5 +1,5 @@
 // Cambia il numero di versione quando aggiorni index.html, per forzare il refresh della cache
-const CACHE = 'pyrogest-v4';
+const CACHE = 'pyrogest-v5';
 const LOCAL = ['./', './index.html', './manifest.json', './pwa.js', './icon-192.png', './icon-512.png'];
 const REMOTE = [
   'https://cdn.tailwindcss.com',
